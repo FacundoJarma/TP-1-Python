@@ -1,7 +1,3 @@
-"""
-pages/peliculas.py  –  Sección de gestión de películas.
-"""
-
 import streamlit as st
 from datetime import datetime
 
@@ -13,10 +9,6 @@ from repositories.director_repository import DirectorRepository
 # ── Helpers de validación ────────────────────────────────────────────────────
 
 def validar_pelicula(titulo: str, duracion: int, anio: int) -> list[str]:
-    """
-    Aplica reglas de negocio y devuelve una lista de errores.
-    Lista vacía significa que los datos son válidos.
-    """
     errores = []
     if not titulo.strip():
         errores.append("El título no puede estar vacío.")
@@ -31,10 +23,6 @@ def validar_pelicula(titulo: str, duracion: int, anio: int) -> list[str]:
 # ── Funciones de presentación ────────────────────────────────────────────────
 
 def construir_tabla(peliculas: list[Pelicula]) -> list[dict]:
-    """
-    Transforma una lista de objetos Pelicula en filas de tabla para Streamlit.
-    Aplica los métodos de dominio de cada objeto.
-    """
     filas = []
     for p in peliculas:
         filas.append({
@@ -138,14 +126,69 @@ def seccion_eliminar(repo_pel: PeliculaRepository):
 
 # ── Punto de entrada de la sección ──────────────────────────────────────────
 
+def seccion_modificar(repo_pel: PeliculaRepository, repo_dir: DirectorRepository):
+    st.subheader("Modificar película")
+
+    todas = repo_pel.obtener_todas_con_director()
+    if not todas:
+        st.info("No hay películas registradas.")
+        return
+
+    mapa = {p.id: p.titulo for p in todas}
+    id_sel = st.selectbox("Seleccionar película", options=list(mapa.keys()),
+                           format_func=lambda x: mapa[x], key="mod_pel")
+
+    pelicula = repo_pel.obtener_por_id(id_sel)
+    if not pelicula:
+        return
+
+    directores = repo_dir.obtener_todos()
+    mapa_directores = {d.id: d.nombre_completo() for d in directores}
+
+    with st.form("form_mod_pelicula"):
+        titulo     = st.text_input("Título *", value=pelicula.titulo)
+        genero     = st.selectbox("Género", list(Pelicula.GENEROS_VALIDOS),
+                                   index=list(Pelicula.GENEROS_VALIDOS).index(pelicula.genero) if pelicula.genero in Pelicula.GENEROS_VALIDOS else 0)
+        duracion   = st.number_input("Duración (minutos) *", min_value=1,
+                                      value=pelicula.duracion_min or 90)
+        anio       = st.number_input("Año de estreno *", min_value=1888,
+                                      max_value=datetime.now().year + 2,
+                                      value=pelicula.anio_estreno or datetime.now().year)
+        id_dir     = st.selectbox("Director *", options=list(mapa_directores.keys()),
+                                   format_func=lambda x: mapa_directores[x],
+                                   index=list(mapa_directores.keys()).index(pelicula.id_director) if pelicula.id_director in mapa_directores else 0)
+        enviado    = st.form_submit_button("Guardar cambios")
+
+    if enviado:
+        errores = validar_pelicula(titulo, duracion, anio)
+        if errores:
+            for e in errores:
+                st.error(e)
+        else:
+            pelicula.titulo = titulo.strip()
+            pelicula.genero = genero
+            pelicula.duracion_min = int(duracion)
+            pelicula.anio_estreno = int(anio)
+            pelicula.id_director = id_dir
+            if repo_pel.actualizar(pelicula):
+                st.success("Película actualizada.")
+                st.rerun()
+            else:
+                st.error("No se pudo actualizar.")
+
+
 def render(repo_pel: PeliculaRepository, repo_dir: DirectorRepository):
     st.header("🎬 Gestión de Películas")
 
-    tab_lista, tab_alta, tab_baja = st.tabs(["Ver listado", "Agregar", "Eliminar"])
+    tab_lista, tab_alta, tab_mod, tab_baja = st.tabs(
+        ["Ver listado", "Agregar", "Modificar", "Eliminar"]
+    )
 
     with tab_lista:
         seccion_listado(repo_pel)
     with tab_alta:
         seccion_alta(repo_pel, repo_dir)
+    with tab_mod:
+        seccion_modificar(repo_pel, repo_dir)
     with tab_baja:
         seccion_eliminar(repo_pel)

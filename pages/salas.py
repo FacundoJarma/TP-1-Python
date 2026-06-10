@@ -1,7 +1,3 @@
-"""
-pages/salas.py  –  Sección de administración de salas.
-"""
-
 import streamlit as st
 
 from models.sala import Sala
@@ -14,7 +10,6 @@ TECNOLOGIAS = ["2D", "3D", "IMAX", "4DX"]
 # ── Helpers de validación ────────────────────────────────────────────────────
 
 def validar_sala(nombre: str, capacidad: int) -> list[str]:
-    """Devuelve lista de errores; vacía si los datos son válidos."""
     errores = []
     if not nombre.strip():
         errores.append("El nombre de la sala no puede estar vacío.")
@@ -26,10 +21,6 @@ def validar_sala(nombre: str, capacidad: int) -> list[str]:
 # ── Funciones de presentación ────────────────────────────────────────────────
 
 def construir_tabla(salas: list[Sala]) -> list[dict]:
-    """
-    Transforma una lista de objetos Sala en filas de tabla.
-    Aplica los métodos de dominio de cada objeto.
-    """
     filas = []
     for s in salas:
         filas.append({
@@ -121,14 +112,58 @@ def seccion_eliminar(repo: SalaRepository):
 
 # ── Punto de entrada de la sección ──────────────────────────────────────────
 
+def seccion_modificar(repo: SalaRepository):
+    st.subheader("Modificar sala")
+
+    todas = repo.obtener_todos()
+    if not todas:
+        st.info("No hay salas registradas.")
+        return
+
+    mapa = {s.id: s.nombre_sala for s in todas}
+    id_sel = st.selectbox("Seleccionar sala", options=list(mapa.keys()),
+                           format_func=lambda x: mapa[x], key="mod_sala")
+
+    sala = repo.obtener_por_id(id_sel)
+    if not sala:
+        return
+
+    with st.form("form_mod_sala"):
+        nombre     = st.text_input("Nombre de la sala *", value=sala.nombre_sala)
+        capacidad  = st.number_input("Capacidad (butacas) *", min_value=1,
+                                      value=sala.capacidad or 100)
+        tecnologia = st.selectbox("Tipo de tecnología", TECNOLOGIAS,
+                                   index=TECNOLOGIAS.index(sala.tipo_tecnologia) if sala.tipo_tecnologia in TECNOLOGIAS else 0)
+        enviado    = st.form_submit_button("Guardar cambios")
+
+    if enviado:
+        errores = validar_sala(nombre, capacidad)
+        if errores:
+            for e in errores:
+                st.error(e)
+        else:
+            sala.nombre_sala = nombre.strip()
+            sala.capacidad = int(capacidad)
+            sala.tipo_tecnologia = tecnologia
+            if repo.actualizar(sala):
+                st.success("Sala actualizada.")
+                st.rerun()
+            else:
+                st.error("No se pudo actualizar.")
+
+
 def render(repo: SalaRepository):
     st.header("🏛️ Administración de Salas")
 
-    tab_lista, tab_alta, tab_baja = st.tabs(["Ver listado", "Agregar", "Eliminar"])
+    tab_lista, tab_alta, tab_mod, tab_baja = st.tabs(
+        ["Ver listado", "Agregar", "Modificar", "Eliminar"]
+    )
 
     with tab_lista:
         seccion_listado(repo)
     with tab_alta:
         seccion_alta(repo)
+    with tab_mod:
+        seccion_modificar(repo)
     with tab_baja:
         seccion_eliminar(repo)

@@ -1,7 +1,3 @@
-"""
-pages/directores.py  –  Sección de directorio de cineastas.
-"""
-
 import streamlit as st
 
 from models.director import Director
@@ -10,7 +6,6 @@ from repositories.director_repository import DirectorRepository
 
 
 def validar_director(nombre: str, apellido: str) -> list[str]:
-    """Devuelve lista de errores; vacía si los datos son válidos."""
     errores = []
     if not nombre.strip():
         errores.append("El nombre no puede estar vacío.")
@@ -20,10 +15,6 @@ def validar_director(nombre: str, apellido: str) -> list[str]:
 
 
 def construir_tabla(directores: list[Director]) -> list[dict]:
-    """
-    Transforma una lista de objetos Director en filas de tabla.
-    Aplica los métodos de dominio de cada objeto.
-    """
     filas = []
     for d in directores:
         filas.append({
@@ -112,14 +103,56 @@ def seccion_eliminar(repo: DirectorRepository):
 
 # ── Punto de entrada de la sección ──────────────────────────────────────────
 
+def seccion_modificar(repo: DirectorRepository):
+    st.subheader("Modificar director")
+
+    todos = repo.obtener_todos()
+    if not todos:
+        st.info("No hay directores registrados.")
+        return
+
+    mapa = {d.id: d.nombre_completo() for d in todos}
+    id_sel = st.selectbox("Seleccionar director", options=list(mapa.keys()),
+                           format_func=lambda x: mapa[x], key="mod_dir")
+
+    director = repo.obtener_por_id(id_sel)
+    if not director:
+        return
+
+    with st.form("form_mod_director"):
+        nombre       = st.text_input("Nombre *", value=director.nombre)
+        apellido     = st.text_input("Apellido *", value=director.apellido)
+        nacionalidad = st.text_input("Nacionalidad", value=director.nacionalidad or "")
+        enviado      = st.form_submit_button("Guardar cambios")
+
+    if enviado:
+        errores = validar_director(nombre, apellido)
+        if errores:
+            for e in errores:
+                st.error(e)
+        else:
+            director.nombre = nombre.strip()
+            director.apellido = apellido.strip()
+            director.nacionalidad = nacionalidad.strip() or None
+            if repo.actualizar(director):
+                st.success("Director actualizado.")
+                st.rerun()
+            else:
+                st.error("No se pudo actualizar.")
+
+
 def render(repo: DirectorRepository):
     st.header("🎥 Directorio de Cineastas")
 
-    tab_lista, tab_alta, tab_baja = st.tabs(["Ver listado", "Agregar", "Eliminar"])
+    tab_lista, tab_alta, tab_mod, tab_baja = st.tabs(
+        ["Ver listado", "Agregar", "Modificar", "Eliminar"]
+    )
 
     with tab_lista:
         seccion_listado(repo)
     with tab_alta:
         seccion_alta(repo)
+    with tab_mod:
+        seccion_modificar(repo)
     with tab_baja:
         seccion_eliminar(repo)
