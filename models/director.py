@@ -8,18 +8,11 @@ class Director:
         "Chileno", "Peruano", "Uruguayo", "Venezolano",
     }
 
-    def __init__(
-        self,
-        id: int,
-        nombre: str,
-        apellido: str,
-        nacionalidad: str = None,
-    ):
+    def __init__(self, id, nombre, apellido, nacionalidad=None):
         self.id = id
         self.nombre = nombre
         self.apellido = apellido
         self.nacionalidad = nacionalidad
-
 
     def nombre_completo(self) -> str:
         return f"{self.nombre} {self.apellido}"

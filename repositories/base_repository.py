@@ -1,46 +1,38 @@
-from abc import ABC, abstractmethod
-from typing import Any, Optional
-
 from database import DatabaseConnection
 
 
-class BaseRepository(ABC):
+class BaseRepository:
 
-    def __init__(self, db: DatabaseConnection = None):
-        self.db = db or DatabaseConnection()
+    def __init__(self, db: DatabaseConnection):
+        self.db = db
 
     @property
-    @abstractmethod
     def tabla(self) -> str:
-        ...
+        raise NotImplementedError
 
-    @abstractmethod
-    def _fila_a_objeto(self, fila) -> Any:
-        ...
+    def _fila_a_objeto(self, fila):
+        raise NotImplementedError
 
     def obtener_todos(self) -> list:
+        sql = f"SELECT * FROM {self.tabla}"
         with self.db.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(f"SELECT * FROM {self.tabla}")
+            cursor.execute(sql)
             filas = cursor.fetchall()
         return [self._fila_a_objeto(f) for f in filas]
 
-    def obtener_por_id(self, id: int) -> Optional[Any]:
+    def obtener_por_id(self, id: int):
+        sql = f"SELECT * FROM {self.tabla} WHERE id = ?"
         with self.db.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(f"SELECT * FROM {self.tabla} WHERE id = ?", (id,))
+            cursor.execute(sql, (id,))
             fila = cursor.fetchone()
         return self._fila_a_objeto(fila) if fila else None
 
     def eliminar(self, id: int) -> bool:
+        sql = f"DELETE FROM {self.tabla} WHERE id = ?"
         with self.db.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(f"DELETE FROM {self.tabla} WHERE id = ?", (id,))
+            cursor.execute(sql, (id,))
             conn.commit()
             return cursor.rowcount > 0
-
-    def contar(self) -> int:
-        with self.db.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(f"SELECT COUNT(*) FROM {self.tabla}")
-            return cursor.fetchone()[0]

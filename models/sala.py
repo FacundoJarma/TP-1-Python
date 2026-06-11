@@ -1,21 +1,14 @@
 class Sala:
 
-    UMBRAL_GRAN_CAPACIDAD = 150 
+    UMBRAL_GRAN_CAPACIDAD = 150
     TECNOLOGIAS_PREMIUM = {"IMAX", "4DX"}
 
-    def __init__(
-        self,
-        id: int,
-        nombre_sala: str,
-        capacidad: int = None,
-        tipo_tecnologia: str = None,
-    ):
+    def __init__(self, id, nombre_sala, capacidad=None, tipo_tecnologia=None):
         self.id = id
         self.nombre_sala = nombre_sala
         self.capacidad = capacidad
         self.tipo_tecnologia = tipo_tecnologia
 
-  
     def es_gran_capacidad(self) -> bool:
         if self.capacidad is None:
             return False
@@ -33,10 +26,8 @@ class Sala:
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id,
-            "nombre_sala": self.nombre_sala,
-            "capacidad": self.capacidad,
-            "tipo_tecnologia": self.tipo_tecnologia,
+            "id": self.id, "nombre_sala": self.nombre_sala,
+            "capacidad": self.capacidad, "tipo_tecnologia": self.tipo_tecnologia,
             "es_gran_capacidad": self.es_gran_capacidad(),
             "es_tecnologia_premium": self.es_tecnologia_premium(),
             "categoria": self.categoria(),

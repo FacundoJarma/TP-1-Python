@@ -9,9 +9,9 @@ from database import DatabaseConnection
 from repositories.director_repository import DirectorRepository
 from repositories.pelicula_repository import PeliculaRepository
 from repositories.sala_repository import SalaRepository
+from theme import apply_theme
 
-
-from pages import peliculas, directores, salas
+from secciones import peliculas, directores, salas
 
 
 def get_repos():
@@ -24,21 +24,36 @@ def get_repos():
 
 
 def main():
-    st.set_page_config(page_title="Gestión de Cine", layout="wide")
-    st.title("Sistema de Gestión de Cine")
+    st.set_page_config(
+        page_title="CineMaster Pro",
+        page_icon="🎬",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+
+    apply_theme()
 
     repos = get_repos()
 
+    # ── Navegación ────────────────────────────────────────────────────────────
     seccion = st.sidebar.radio(
-        "Navegación",
-        ["Películas", "Directores", "Salas"],
+        "Sección",
+        ["🎬  Películas", "🎥  Directores", "🏛️  Salas"],
+        label_visibility="collapsed",
     )
 
-    if seccion == "Películas":
+    st.sidebar.markdown("<div style='height:1px;background:#2a2a2a;margin:0.5rem 0;'></div>", unsafe_allow_html=True)
+    st.sidebar.markdown(
+        "<div style='font-size:0.68rem;color:#444;text-align:center;padding-top:0.5rem;'>ORT Cinema · Sistema de Gestión</div>",
+        unsafe_allow_html=True
+    )
+
+    # ── Contenido ─────────────────────────────────────────────────────────────
+    if "Películas" in seccion:
         peliculas.render(repos["peliculas"], repos["directores"])
-    elif seccion == "Directores":
+    elif "Directores" in seccion:
         directores.render(repos["directores"])
-    elif seccion == "Salas":
+    elif "Salas" in seccion:
         salas.render(repos["salas"])
 
 
