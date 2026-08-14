@@ -1,0 +1,11 @@
+id,nombre_sala,capacidad,tipo_tecnologia
+1,Sala 1,120,2D
+2,Sala 2,120,3D
+3,Sala 3,180,IMAX
+4,Sala 4,95,2D
+5,Sala 5,150,3D
+6,Sala Premium,80,4DX
+7,Sala 7,200,IMAX
+8,Sala 8,110,2D
+9,Sala Familiar,140,3D
+10,Sala VIP,60,Premium
